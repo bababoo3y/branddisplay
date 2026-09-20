@@ -37,6 +37,7 @@ import {
 import { toast } from "@/components/ui/use-toast";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
+import { cn } from "@/lib/utils";
 import {
   useAction,
   useMutation,
@@ -46,8 +47,10 @@ import {
 import {
   CaretSortIcon,
   CheckIcon,
+  Cross2Icon,
   Link1Icon,
   PersonIcon,
+  PlusIcon,
   TrashIcon,
   UploadIcon,
 } from "@radix-ui/react-icons";
@@ -60,64 +63,262 @@ export function TemplateLibrary() {
     api.users.teams.templates.list,
     team == null ? "skip" : { teamId: team._id }
   );
+  const folders = useQuery(
+    api.users.teams.templateFolders.list,
+    team == null ? "skip" : { teamId: team._id }
+  );
+  const setTemplateFolder = useMutation(
+    api.users.teams.templateFolders.setTemplateFolder
+  );
   const hasManagePermission = permissions?.has("Manage Team") ?? false;
+  const [selectedFolderId, setSelectedFolderId] = useState<
+    Id<"templateFolders"> | null
+  >(null);
 
   if (team == null) {
     return null;
   }
 
+  const filteredTemplates = templates?.filter((template) =>
+    selectedFolderId === null ? true : template.folderId === selectedFolderId
+  );
+  const sectionTitle =
+    selectedFolderId === null
+      ? "All Templates"
+      : folders?.find((folder) => folder._id === selectedFolderId)?.name ??
+        "All Templates";
+
   return (
     <div className="flex flex-col gap-8 mt-8">
       <UploadTemplateForm teamId={team._id} disabled={!hasManagePermission} />
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-        {templates?.map((template) => (
-          <Card key={template._id}>
-            <CardContent className="p-4">
-              {/*eslint-disable-next-line @next/next/no-img-element*/}
-              <img
-                src={template.thumbnailUrl ?? undefined}
-                alt={template.name}
-                className="w-full aspect-square object-cover rounded-md border mb-3"
-              />
-              <div className="font-medium truncate">{template.name}</div>
-              <div className="text-sm text-muted-foreground">
-                <div className="truncate">
-                  {template.shopifyProductTitle} —{" "}
-                  {template.shopifyVariantTitle}
-                </div>
-                <div className="font-semibold text-foreground">
-                  ${template.shopifyPrice}
-                </div>
-              </div>
-              {template.pdfUrl && (
-                <a
-                  href={template.pdfUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline text-xs text-muted-foreground"
-                >
-                  PDF
-                </a>
-              )}
-            </CardContent>
-            {hasManagePermission && (
-              <CardFooter className="p-4 pt-0 flex flex-wrap gap-2">
-                <ManageAccessPopover
-                  teamId={team._id}
-                  templateId={template._id}
+
+      <FoldersBanner
+        teamId={team._id}
+        folders={folders ?? []}
+        selectedFolderId={selectedFolderId}
+        onSelectFolder={setSelectedFolderId}
+        hasManagePermission={hasManagePermission}
+        onDropTemplate={(templateId, folderId) =>
+          handleFailure(async () => {
+            await setTemplateFolder({ templateId, folderId });
+          })()
+        }
+      />
+
+      <div>
+        <h2 className="text-xl font-bold mb-4">{sectionTitle}</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+          {filteredTemplates?.map((template) => (
+            <Card
+              key={template._id}
+              draggable={hasManagePermission}
+              onDragStart={(event) => {
+                event.dataTransfer.setData("text/plain", template._id);
+              }}
+              className={hasManagePermission ? "cursor-grab" : undefined}
+            >
+              <CardContent className="p-4">
+                {/*eslint-disable-next-line @next/next/no-img-element*/}
+                <img
+                  src={template.thumbnailUrl ?? undefined}
+                  alt={template.name}
+                  className="w-full aspect-square object-cover rounded-md border mb-3"
                 />
-                <LinkShopifyProductPopover templateId={template._id} />
-                <DeleteTemplateButton templateId={template._id} />
-              </CardFooter>
-            )}
-          </Card>
-        ))}
-        {templates?.length === 0 && (
-          <div className="text-muted-foreground col-span-full">
-            No templates uploaded yet.
-          </div>
-        )}
+                <div className="font-medium truncate">{template.name}</div>
+                <div className="text-sm text-muted-foreground">
+                  <div className="truncate">
+                    {template.shopifyProductTitle} —{" "}
+                    {template.shopifyVariantTitle}
+                  </div>
+                  <div className="font-semibold text-foreground">
+                    ${template.shopifyPrice}
+                  </div>
+                </div>
+                {template.pdfUrl && (
+                  <a
+                    href={template.pdfUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline text-xs text-muted-foreground"
+                  >
+                    PDF
+                  </a>
+                )}
+              </CardContent>
+              {hasManagePermission && (
+                <CardFooter className="p-4 pt-0 flex flex-wrap gap-2">
+                  <ManageAccessPopover
+                    teamId={team._id}
+                    templateId={template._id}
+                  />
+                  <LinkShopifyProductPopover templateId={template._id} />
+                  <DeleteTemplateButton templateId={template._id} />
+                </CardFooter>
+              )}
+            </Card>
+          ))}
+          {filteredTemplates?.length === 0 && (
+            <div className="text-muted-foreground col-span-full">
+              {selectedFolderId === null
+                ? "No templates uploaded yet."
+                : "No templates in this folder yet. Drag a template here to add it."}
+            </div>
+          )}
+        </div>
       </div>
+    </div>
+  );
+}
+
+function FoldersBanner({
+  teamId,
+  folders,
+  selectedFolderId,
+  onSelectFolder,
+  hasManagePermission,
+  onDropTemplate,
+}: {
+  teamId: Id<"teams">;
+  folders: { _id: Id<"templateFolders">; name: string; templateCount: number }[];
+  selectedFolderId: Id<"templateFolders"> | null;
+  onSelectFolder: (folderId: Id<"templateFolders"> | null) => void;
+  hasManagePermission: boolean;
+  onDropTemplate: (
+    templateId: Id<"templates">,
+    folderId: Id<"templateFolders"> | undefined
+  ) => void;
+}) {
+  const createFolder = useMutation(api.users.teams.templateFolders.create);
+  const removeFolder = useMutation(api.users.teams.templateFolders.remove);
+  const [newFolderName, setNewFolderName] = useState("");
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+
+  function handleDrop(
+    event: React.DragEvent,
+    folderId: Id<"templateFolders"> | undefined
+  ) {
+    event.preventDefault();
+    const templateId = event.dataTransfer.getData(
+      "text/plain"
+    ) as Id<"templates">;
+    if (templateId) {
+      onDropTemplate(templateId, folderId);
+    }
+    setDragOverId(null);
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b pb-4">
+      <FolderChip
+        label="All Templates"
+        active={selectedFolderId === null}
+        highlighted={dragOverId === "all"}
+        onClick={() => onSelectFolder(null)}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragOverId("all");
+        }}
+        onDragLeave={() => setDragOverId(null)}
+        onDrop={(event) => handleDrop(event, undefined)}
+      />
+      {folders.map((folder) => (
+        <FolderChip
+          key={folder._id}
+          label={`${folder.name} (${folder.templateCount})`}
+          active={selectedFolderId === folder._id}
+          highlighted={dragOverId === folder._id}
+          onClick={() => onSelectFolder(folder._id)}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragOverId(folder._id);
+          }}
+          onDragLeave={() => setDragOverId(null)}
+          onDrop={(event) => handleDrop(event, folder._id)}
+          onDelete={
+            hasManagePermission
+              ? handleFailure(async () => {
+                  await removeFolder({ folderId: folder._id });
+                  if (selectedFolderId === folder._id) {
+                    onSelectFolder(null);
+                  }
+                })
+              : undefined
+          }
+        />
+      ))}
+      {hasManagePermission && (
+        <form
+          className="flex items-center gap-1"
+          onSubmit={handleFailure(async (event: React.FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            if (newFolderName.trim() === "") {
+              return;
+            }
+            await createFolder({ teamId, name: newFolderName });
+            setNewFolderName("");
+          })}
+        >
+          <Input
+            className="h-8 w-36"
+            placeholder="New folder name"
+            value={newFolderName}
+            onChange={(event) => setNewFolderName(event.target.value)}
+          />
+          <Button type="submit" size="sm" variant="outline">
+            <PlusIcon className="h-4 w-4" />
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function FolderChip({
+  label,
+  active,
+  highlighted,
+  onClick,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onDelete,
+}: {
+  label: string;
+  active: boolean;
+  highlighted: boolean;
+  onClick: () => void;
+  onDragOver: (event: React.DragEvent) => void;
+  onDragLeave: () => void;
+  onDrop: (event: React.DragEvent) => void;
+  onDelete?: () => void;
+}) {
+  return (
+    <div
+      onClick={onClick}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      className={cn(
+        "flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm cursor-pointer select-none transition-colors",
+        active
+          ? "bg-primary text-primary-foreground border-primary"
+          : "bg-background hover:bg-accent",
+        highlighted && "ring-2 ring-primary"
+      )}
+    >
+      <span>{label}</span>
+      {onDelete && (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onDelete();
+          }}
+          className="opacity-60 hover:opacity-100"
+        >
+          <Cross2Icon className="h-3 w-3" />
+        </button>
+      )}
     </div>
   );
 }

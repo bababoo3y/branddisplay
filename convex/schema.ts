@@ -28,6 +28,7 @@ const schema = defineEntSchema(
       .edges("templates", { ref: true })
       .edges("orders", { ref: true })
       .edges("costCentres", { ref: true })
+      .edges("templateFolders", { ref: true })
       .deletion("scheduled", { delayMs: TEAM_DELETION_DELAY_MS }),
 
     users: defineEnt({
@@ -93,7 +94,18 @@ const schema = defineEntSchema(
       .field("shopifyPrice", v.string())
       .edge("team")
       .edges("members")
-      .edges("orders", { ref: true }),
+      .edges("orders", { ref: true })
+      .edge("folder", {
+        field: "folderId",
+        to: "templateFolders",
+        optional: true,
+      }),
+
+    templateFolders: defineEnt({
+      name: v.string(),
+    })
+      .edge("team")
+      .edges("templates", { ref: true }),
 
     orders: defineEnt({
       quantity: v.number(),

@@ -40,6 +40,7 @@ export const list = query({
           shopifyProductTitle: template.shopifyProductTitle,
           shopifyVariantTitle: template.shopifyVariantTitle,
           shopifyPrice: template.shopifyPrice,
+          folderId: template.folderId ?? null,
         }))
     );
   },
