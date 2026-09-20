@@ -20,6 +20,8 @@ const schema = defineEntSchema(
       .field("billingZip", v.optional(v.string()))
       .field("billingCountry", v.optional(v.string()))
       .field("billingPhone", v.optional(v.string()))
+      .field("logoStorageId", v.optional(v.id("_storage")))
+      .field("brandColor", v.optional(v.string()))
       .edges("messages", { ref: true })
       .edges("members", { ref: true })
       .edges("invites", { ref: true })

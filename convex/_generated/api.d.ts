@@ -17,6 +17,7 @@ import type * as types from "../types.js";
 import type * as users from "../users.js";
 import type * as users_teams from "../users/teams.js";
 import type * as users_teams_billing from "../users/teams/billing.js";
+import type * as users_teams_brand from "../users/teams/brand.js";
 import type * as users_teams_costCentres from "../users/teams/costCentres.js";
 import type * as users_teams_members from "../users/teams/members.js";
 import type * as users_teams_members_invites from "../users/teams/members/invites.js";
@@ -42,6 +43,7 @@ declare const fullApi: ApiFromModules<{
   users: typeof users;
   "users/teams": typeof users_teams;
   "users/teams/billing": typeof users_teams_billing;
+  "users/teams/brand": typeof users_teams_brand;
   "users/teams/costCentres": typeof users_teams_costCentres;
   "users/teams/members": typeof users_teams_members;
   "users/teams/members/invites": typeof users_teams_members_invites;

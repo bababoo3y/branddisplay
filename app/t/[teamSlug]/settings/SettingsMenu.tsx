@@ -17,6 +17,7 @@ export function SettingsMenu() {
           <NavLink relativeHref="/orders">Orders</NavLink>
           <NavLink relativeHref="/billing">Billing address</NavLink>
           <NavLink relativeHref="/cost-centres">Cost centres</NavLink>
+          <NavLink relativeHref="/brand">Brand identity</NavLink>
         </>
       )}
     </div>
