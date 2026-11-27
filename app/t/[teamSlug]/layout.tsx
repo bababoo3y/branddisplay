@@ -1,5 +1,6 @@
 import { ConvexClientProvider } from "@/app/ConvexClientProvider";
 import { AcceptInviteDialog } from "@/app/t/AcceptInviteDialog";
+import { HelpButton } from "@/app/t/HelpButton";
 import { Notifications } from "@/app/t/Notifications";
 import { TeamMenu } from "@/app/t/TeamMenu";
 import { ProfileButton } from "@/app/t/[teamSlug]/ProfileButton";
@@ -20,6 +21,7 @@ export default function DashboardLayout({
           <div className="flex justify-between items-center">
             <TeamSwitcher />
             <div className="flex items-center gap-4">
+              <HelpButton />
               <Notifications />
               <ProfileButton />
             </div>
