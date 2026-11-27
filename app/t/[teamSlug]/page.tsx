@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageBoard } from "@/app/t/[teamSlug]/MessageBoard";
+import { ProjectsList } from "@/app/t/[teamSlug]/ProjectsList";
 import { useCurrentTeam } from "@/app/t/[teamSlug]/hooks";
 
 export default function Home() {
@@ -14,9 +14,8 @@ export default function Home() {
         {team.name}
         {"'"}s Projects
       </h1>
-      <p>This is where your product actually lives.</p>
-      <p>As an example, here{"'"}s a message board for the team:</p>
-      <MessageBoard />
+      <p>Events and jobs that brand assets get booked to.</p>
+      <ProjectsList />
     </main>
   );
 }

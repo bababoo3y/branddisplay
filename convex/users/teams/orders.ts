@@ -150,6 +150,15 @@ export const insert = internalMutation({
       contactPhone,
       costCentreId,
     });
+    await ctx.table("brandAssets").insert({
+      teamId,
+      templateId,
+      sourceOrderId: orderId,
+      name: template.name,
+      totalQuantity: quantity,
+      status: "pending",
+      thumbnailStorageId: template.thumbnailStorageId,
+    });
     const user = await member.edge("user");
     const billing =
       team.billingAddress1 === undefined

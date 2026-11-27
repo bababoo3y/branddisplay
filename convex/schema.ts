@@ -29,6 +29,9 @@ const schema = defineEntSchema(
       .edges("orders", { ref: true })
       .edges("costCentres", { ref: true })
       .edges("templateFolders", { ref: true })
+      .edges("brandAssets", { ref: true })
+      .edges("assetTags", { ref: true })
+      .edges("projects", { ref: true })
       .deletion("scheduled", { delayMs: TEAM_DELETION_DELAY_MS }),
 
     users: defineEnt({
@@ -56,6 +59,7 @@ const schema = defineEntSchema(
       .edges("messages", { ref: true })
       .edges("templates")
       .edges("orders", { ref: true })
+      .edges("projects", { ref: true })
       .deletion("soft"),
 
     invites: defineEnt({
@@ -99,7 +103,8 @@ const schema = defineEntSchema(
         field: "folderId",
         to: "templateFolders",
         optional: true,
-      }),
+      })
+      .edges("brandAssets", { ref: true }),
 
     templateFolders: defineEnt({
       name: v.string(),
@@ -118,7 +123,8 @@ const schema = defineEntSchema(
       .edge("team")
       .edge("member")
       .edge("template")
-      .edge("costCentre", { field: "costCentreId", optional: true }),
+      .edge("costCentre", { field: "costCentreId", optional: true })
+      .edges("brandAssets", { ref: true }),
 
     costCentres: defineEnt({
       name: v.string(),
@@ -132,6 +138,43 @@ const schema = defineEntSchema(
     })
       .edge("team")
       .edges("orders", { ref: true }),
+
+    brandAssets: defineEnt({
+      name: v.string(),
+      totalQuantity: v.number(),
+      status: v.union(v.literal("pending"), v.literal("approved")),
+    })
+      .field("thumbnailStorageId", v.optional(v.id("_storage")))
+      .edge("team")
+      .edge("template", { field: "templateId", optional: true })
+      .edge("order", { field: "sourceOrderId", optional: true })
+      .edges("tags", { to: "assetTags" })
+      .edges("projectAssets", { ref: true }),
+
+    assetTags: defineEnt({
+      name: v.string(),
+    })
+      .edge("team")
+      .edges("brandAssets"),
+
+    projects: defineEnt({
+      name: v.string(),
+      startDate: v.string(),
+      endDate: v.string(),
+      location: v.string(),
+      contactName: v.string(),
+      contactPhone: v.string(),
+      contactEmail: v.optional(v.string()),
+    })
+      .edge("team")
+      .edge("member")
+      .edges("projectAssets", { ref: true }),
+
+    projectAssets: defineEnt({
+      quantity: v.number(),
+    })
+      .edge("project")
+      .edge("asset", { to: "brandAssets" }),
 
     as: defineEnt({ ["b"]: v.any() }).index("b", ["b"]),
   },
